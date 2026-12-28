@@ -75,6 +75,26 @@ describe('SSRF isSafeURL Sanity suite #1', () => {
     assert.strictEqual(hostnameLookupMock.mock.callCount(), 0, 'hostnameLookup should not be called for IPv6 literals')
   })
 
+  test('If a URL uses an IPv4-compatible IPv6 literal, an exception is thrown without DNS lookup', async (t) => {
+    const sheriff = new URLSheriff({})
+    const hostnameLookupMock = t.mock.method(sheriff, 'hostnameLookup', async () => {
+      assert.fail('IPv6 literals should be validated as IP addresses without DNS lookup')
+    })
+
+    for (const url of ['http://[::127.0.0.1]/', 'http://[::169.254.169.254]/', 'http://[::a00:1]/']) {
+      await assert.rejects(
+        sheriff.isSafeURL(url),
+        {
+          name: 'Error',
+          message: 'URL uses a private hostname'
+        }
+      )
+    }
+
+    assert.strictEqual(await sheriff.isSafeURL('http://[2606:4700:4700::1111]/'), true)
+    assert.strictEqual(hostnameLookupMock.mock.callCount(), 0, 'hostnameLookup should not be called for IPv6 literals')
+  })
+
   test('If an explicitly allowed scheme has no hostname, an exception is thrown before lookup', async (t) => {
     const sheriff = new URLSheriff({ allowedSchemes: ['file'] })
     const hostnameLookupMock = t.mock.method(sheriff, 'hostnameLookup', async () => {

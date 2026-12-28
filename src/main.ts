@@ -7,6 +7,7 @@ import { debuglog } from 'node:util'
 // Initialize debug logger for 'url-sheriff' namespace
 const debug = debuglog('url-sheriff')
 const DEFAULT_ALLOWED_SCHEMES = ['http', 'https'] as const
+const IPV4_COMPATIBLE_RANGE = ipaddress.IPv6.parseCIDR('::/96')
 
 function normalizeHostname(hostname: string): string {
   if (hostname.startsWith('[') && hostname.endsWith(']')) {
@@ -207,6 +208,12 @@ export default class URLSheriff {
 
     if (ip instanceof ipaddress.IPv6 && ip.isIPv4MappedAddress()) {
       ip = ip.toIPv4Address()
+    }
+
+    // ipaddr.js reports the deprecated IPv4-compatible addresses (::/96), such as ::127.0.0.1, as unicast
+    if (ip instanceof ipaddress.IPv6 && ip.match(IPV4_COMPATIBLE_RANGE)) {
+      debug('IP address is private (IPv4-compatible IPv6 range): %s', ipAddress)
+      return true
     }
 
     const range = ip.range()    
