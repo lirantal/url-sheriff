@@ -1,5 +1,11 @@
 # url-sheriff
 
+## 2.0.1
+
+### Patch Changes
+
+- db9b067: Reject IPv4-compatible IPv6 addresses (`::/96`), such as `http://[::127.0.0.1]/`
+
 ## 2.0.0
 
 ### Major Changes
